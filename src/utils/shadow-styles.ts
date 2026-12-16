@@ -1,3 +1,4 @@
+import { settingsService } from '@/services/settings-service';
 import { themeService } from '@/services/theme-service';
 
 // TypeScript 4.5's DOM library lacks the constructable stylesheet APIs.
@@ -20,6 +21,10 @@ export const attachStyledShadow = (host: HTMLElement, styles: string): void => {
   }
 
   const style = document.createElement('style');
+  const { styleNonce } = settingsService();
+  if (styleNonce) {
+    style.nonce = styleNonce;
+  }
   style.textContent = css;
   root.append(style);
 };

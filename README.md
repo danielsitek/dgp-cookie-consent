@@ -19,6 +19,7 @@ Awesome one-of-a-kind Cookie Consent panel.
   - [Predefined themes](#predefined-themes)
 - [Darkmode Theme Customisation](#darkmode-theme-customisation)
 - [Settings](#settings)
+  - [Content Security Policy](#content-security-policy)
 - [API Methods](#api-methods)
   - [`window.CookieConsentTheme`](#windowcookieconsenttheme)
   - [`window.CookieConsentThemeDark`](#windowcookieconsentthemedark)
@@ -394,8 +395,15 @@ Here is the complete list of setting options:
 | `disableBadge`                  | `boolean` | Disable badge button.                       | `false`       |
 | `disableCross`                  | `boolean` | Disable cross button in header.             | `false`       |
 | `disableHeader`                 | `boolean` | Disable header.                             | `false`       |
+| `styleNonce`                    | `string`  | CSP nonce for fallback `<style>` elements.  | `undefined`   |
 
 > **Info**: The Escape key closes the dialog only when the cross button is shown, so `disableCross` or `disableHeader` also disables it.
+
+### Content Security Policy
+
+The dialog and badge use [constructed stylesheets](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot/adoptedStyleSheets) in their shadow roots. Their built-in styles and themes work without `style-src 'unsafe-inline'`. This requires a build that includes [#40](https://github.com/danielsitek/dgp-cookie-consent/issues/40). The v1.10.0 bundle uses inline styles.
+
+If a browser cannot adopt a stylesheet, the panel falls back to a `<style>` element. To allow that fallback under a strict policy, set `window.CookieConsentSettings.styleNonce` before loading the panel. Use the same random, per-response [nonce](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src#unsafe_inline_styles) that your server allows in `style-src-elem` (or `style-src` if omitted). The setting applies only to fallback styles.
 
 ## API Methods
 

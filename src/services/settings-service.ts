@@ -13,6 +13,7 @@ export interface CookieConsentSettings {
   disableBadge: boolean;
   disableCross: boolean;
   disableHeader: boolean;
+  styleNonce?: string;
 }
 
 export const settingsService = (): CookieConsentSettings => {
@@ -48,5 +49,7 @@ export const settingsService = (): CookieConsentSettings => {
 
     disableHeader:
       windowSettings?.disableHeader !== undefined ? windowSettings.disableHeader : defaultSettings.disableHeader,
+
+    styleNonce: windowSettings?.styleNonce,
   };
 };

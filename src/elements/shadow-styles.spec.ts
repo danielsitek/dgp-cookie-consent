@@ -52,4 +52,15 @@ describe('shadow styles', () => {
     expect(styles?.[0].textContent).toBe(INLINE_STYLES_BADGE + '.t{}');
     expect(styles?.[0].hasAttribute('nonce')).toBe(false);
   });
+
+  it('uses the configured nonce when adopted stylesheets are unavailable', () => {
+    vi.stubGlobal('CookieConsentSettings', { styleNonce: 'test-nonce' });
+    vi.spyOn(ShadowRoot.prototype, 'adoptedStyleSheets', 'get').mockReturnValue(undefined);
+    const dialog = document.createElement(DIALOG_ELEMENT_NAME);
+    document.body.append(dialog);
+
+    const style = dialog.shadowRoot?.querySelector('style');
+    expect(style?.nonce).toBe('test-nonce');
+    expect(style?.textContent).toBe(INLINE_STYLES_MAIN + '.t{}');
+  });
 });
