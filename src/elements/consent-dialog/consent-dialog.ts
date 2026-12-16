@@ -14,11 +14,10 @@ import {
   INLINE_STYLES_MAIN,
 } from '@/config';
 import { settingsService } from '@/services/settings-service';
-import { themeService } from '@/services/theme-service';
 import { translationService } from '@/services/translation-service';
 import { fadeIn, fadeOut } from '@/utils/animation';
 import type { ConsentType } from '@/utils/consent';
-import { createVElement } from '@/utils/elements';
+import { attachStyledShadow } from '@/utils/shadow-styles';
 import { dispatchEventConsentHide, dispatchEventConsentShow } from '@/utils/events';
 import { consentButton, consentButtonPrimary } from '@/components/consent-button/consent-button';
 import { addEscKeyListener, removeEscKeyListener } from '@/components/consent-button-close/consent-button-close';
@@ -39,7 +38,7 @@ export class ConsentDialog extends HTMLElement {
   constructor() {
     super();
 
-    this.attachShadow({ mode: 'open' });
+    attachStyledShadow(this, INLINE_STYLES_MAIN);
   }
 
   get isClosing(): boolean {
@@ -227,13 +226,6 @@ export class ConsentDialog extends HTMLElement {
     });
   }
 
-  appendCode(): void {
-    if (this.shadowRoot) {
-      this.shadowRoot.append(createVElement<HTMLStyleElement>('style', {}, INLINE_STYLES_MAIN, themeService().themeTextContent));
-      this.shadowRoot.append(consentDialogInstance);
-    }
-  }
-
   closeModal(): void {
     if (this.closing) {
       return;
@@ -264,7 +256,7 @@ export class ConsentDialog extends HTMLElement {
    */
   async connectedCallback(): Promise<void> {
     this.initHeaderTabs();
-    this.appendCode();
+    this.shadowRoot?.append(consentDialogInstance);
     this.setTabContentAgree();
     addEscKeyListener();
 
