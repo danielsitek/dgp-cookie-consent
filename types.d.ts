@@ -124,6 +124,7 @@ export interface CookieConsentSettings {
   disableBadge: boolean;
   disableCross: boolean;
   disableHeader: boolean;
+  styleNonce?: string;
 }
 
 export type ConsentType = 'full' | 'advanced' | 'rejected' | '';

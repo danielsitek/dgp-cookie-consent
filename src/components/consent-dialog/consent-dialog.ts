@@ -22,7 +22,6 @@ export const consentDialog = (props?: ConsentDialogProps): HTMLDivElement => {
       role: 'dialog',
       'aria-modal': 'true',
       'aria-label': i18n.dialog.label,
-      style: 'display: block;',
     },
     settings.disableHeader === true
       ? null
