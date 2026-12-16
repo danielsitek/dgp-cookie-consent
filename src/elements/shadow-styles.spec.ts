@@ -5,6 +5,8 @@ import { consentDialogInstance } from '@/components/consent-dialog/consent-dialo
 import { BADGE_ELEMENT_NAME, DIALOG_ELEMENT_NAME, INLINE_STYLES_BADGE, INLINE_STYLES_MAIN } from '@/config';
 import { setupDialogSuite } from './consent-dialog/dialog.spec-helpers';
 
+const mount = (tag: string): HTMLElement => document.body.appendChild(document.createElement(tag));
+
 describe('shadow styles', () => {
   setupDialogSuite();
 
@@ -25,8 +27,7 @@ describe('shadow styles', () => {
   ])('adopts the %s styles and theme once across reconnections', (tag, css) => {
     vi.stubGlobal('CookieConsentTheme', { 'base-color': 'red' });
     const replace = vi.spyOn(CSSStyleSheet.prototype, 'replaceSync');
-    const host = document.createElement(tag);
-    document.body.append(host);
+    const host = mount(tag);
     const root = host.shadowRoot;
     expect(root?.querySelector('style')).toBeNull();
     expect(root?.adoptedStyleSheets).toHaveLength(1);
@@ -42,8 +43,7 @@ describe('shadow styles', () => {
     vi.spyOn(CSSStyleSheet.prototype, 'replaceSync').mockImplementationOnce(() => {
       throw new Error('Unsupported');
     });
-    const badge = document.createElement(BADGE_ELEMENT_NAME);
-    document.body.append(badge);
+    const badge = mount(BADGE_ELEMENT_NAME);
     badge.remove();
     document.body.append(badge);
 
@@ -56,8 +56,7 @@ describe('shadow styles', () => {
   it('uses the configured nonce when adopted stylesheets are unavailable', () => {
     vi.stubGlobal('CookieConsentSettings', { styleNonce: 'test-nonce' });
     vi.spyOn(ShadowRoot.prototype, 'adoptedStyleSheets', 'get').mockReturnValue(undefined);
-    const dialog = document.createElement(DIALOG_ELEMENT_NAME);
-    document.body.append(dialog);
+    const dialog = mount(DIALOG_ELEMENT_NAME);
 
     const style = dialog.shadowRoot?.querySelector('style');
     expect(style?.nonce).toBe('test-nonce');
