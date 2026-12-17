@@ -1,6 +1,7 @@
 import { DENIED, EVENT_BADGE_CLICK, EVENT_BADGE_HIDE, EVENT_BADGE_SHOW, EVENT_CONSENT_CLOSE, EVENT_CONSENT_HIDE, EVENT_CONSENT_READY, EVENT_CONSENT_SHOW, EVENT_CONSENT_UPDATED, GRANTED } from '@/config';
 import { dataLayerPush, gtagCommand } from '@/utils/data-layer-push';
 import { onBodyReady } from '@/utils/body-ready';
+import type { ConsentRules } from '@/utils/consent';
 import { getDefaultConsent } from '@/utils/read-consent';
 
 declare global {
@@ -9,55 +10,38 @@ declare global {
   }
 }
 
-// SET DEFAULT CONSENT
-// ===
-const defaultConsent = getDefaultConsent();
+function queueConsent(action: 'default' | 'update', { marketing, statistics, preferences }: ConsentRules) {
+  const categories = {
+    ad_storage: marketing ? GRANTED : DENIED,
+    ad_user_data: marketing ? GRANTED : DENIED,
+    ad_personalization: marketing ? GRANTED : DENIED,
+    analytics_storage: statistics ? GRANTED : DENIED,
+    personalization_storage: preferences ? GRANTED : DENIED,
+  };
 
-gtagCommand('consent', 'default', {
-  ad_storage: defaultConsent.marketing ? GRANTED : DENIED,
-  ad_user_data: defaultConsent.marketing ? GRANTED : DENIED,
-  ad_personalization: defaultConsent.marketing ? GRANTED : DENIED,
-  analytics_storage: defaultConsent.statistics ? GRANTED : DENIED,
-  personalization_storage: defaultConsent.preferences ? GRANTED : DENIED,
-  functionality_storage: GRANTED,
-  security_storage: GRANTED,
-});
-
-// window.dataLayer.push({
-dataLayerPush({
-  event: 'cookie_consent_default',
-});
-
-// Send event to dataLayer when dgp-cookie-consent is loaded and initializedocument.
-window.addEventListener(EVENT_CONSENT_READY, function () {
-  // window.dataLayer.push({
-  dataLayerPush({
-    event: 'cookie_consent_ready',
-  });
-});
-
-// Send updated consent with actual consent options.
-window.addEventListener(EVENT_CONSENT_UPDATED, function () {
-  // GTM consent
-  gtagCommand('consent', 'update', {
-    ad_storage: window.CookieConsent.marketing ? GRANTED : DENIED,
-    ad_user_data: window.CookieConsent.marketing ? GRANTED : DENIED,
-    ad_personalization: window.CookieConsent.marketing ? GRANTED : DENIED,
-    analytics_storage: window.CookieConsent.statistics ? GRANTED : DENIED,
-    personalization_storage: window.CookieConsent.preferences ? GRANTED : DENIED,
+  gtagCommand('consent', action, {
+    ...categories,
     functionality_storage: GRANTED,
     security_storage: GRANTED,
   });
 
-  // Custom consent from document
+  return categories;
+}
+
+queueConsent('default', getDefaultConsent());
+dataLayerPush({ event: 'cookie_consent_default' });
+
+function syncReadyConsent(): void {
+  queueConsent('update', window.CookieConsent);
+  dataLayerPush({ event: 'cookie_consent_ready' });
+}
+
+window.addEventListener(EVENT_CONSENT_UPDATED, function () {
+  const categories = queueConsent('update', window.CookieConsent);
   dataLayerPush({
     event: 'cookie_consent_update',
     type: window.CookieConsent.type,
-    personalization_storage: window.CookieConsent.preferences ? GRANTED : DENIED,
-    ad_storage: window.CookieConsent.marketing ? GRANTED : DENIED,
-    ad_user_data: window.CookieConsent.marketing ? GRANTED : DENIED,
-    ad_personalization: window.CookieConsent.marketing ? GRANTED : DENIED,
-    analytics_storage: window.CookieConsent.statistics ? GRANTED : DENIED,
+    ...categories,
   });
 });
 
@@ -149,14 +133,21 @@ window.CookieConsentSettings = {
 
 // COOKIE CONSENT PANEL INITIALIZATION
 // ===
-const scriptEl = document.createElement('script');
-scriptEl.src = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@latest/dist/cookies.min.js';
-scriptEl.type = 'text/javascript';
-scriptEl.id = 'cookie-consent';
-scriptEl.defer = true;
+// The panel assigns the opener last. Its ready event may still be pending or already past.
+if (window.CookieConsent && typeof window.CookieConsentModalOpen === 'function') {
+  syncReadyConsent();
+} else {
+  window.addEventListener(EVENT_CONSENT_READY, syncReadyConsent, { once: true });
 
-// <head> and document exist even when this runs before <body> is parsed.
-(document.head || document.documentElement).appendChild(scriptEl);
+  const scriptEl = document.createElement('script');
+  scriptEl.src = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@latest/dist/cookies.min.js';
+  scriptEl.type = 'text/javascript';
+  scriptEl.id = 'cookie-consent';
+  scriptEl.defer = true;
+
+  // <head> and document exist even when this runs before <body> is parsed.
+  (document.head || document.documentElement).appendChild(scriptEl);
+}
 
 // Handle click on the button with class "js-consent-open" to open the consent modal.
 onBodyReady(() => {
