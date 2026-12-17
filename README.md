@@ -615,14 +615,13 @@ The loader:
 - Maps the categories: `marketing` → `ad_storage`, `ad_user_data`, `ad_personalization`; `statistics` → `analytics_storage`; `preferences` → `personalization_storage`. `functionality_storage` and `security_storage` are always `granted`.
 - Loads the panel from `@latest` when needed, so sites get new panel releases without editing the tag.
 - Opens the panel on click on an element with the `js-consent-open` class. The class must be on the clicked element itself, a click on a nested icon or `<span>` is ignored ([#43](https://github.com/danielsitek/dgp-cookie-consent/issues/43)).
-- Uses its own base theme (your `window.CookieConsentTheme` keys win).
-- Always sets `disableCross: true`, even when your settings say `false` ([#43](https://github.com/danielsitek/dgp-cookie-consent/issues/43)). The dialog has no cross and Escape does not close it.
+- When the loader initializes the panel, it supplies a base theme (your `window.CookieConsentTheme` keys win) and sets `disableCross: true` even if you specified `false` ([#43](https://github.com/danielsitek/dgp-cookie-consent/issues/43)). The dialog has no close button and Escape does not close it.
 
 Other panel events are pushed to `dataLayer` as `cookie_consent_bar_show`, `cookie_consent_bar_hide`, `cookie_consent_badge_show`, `cookie_consent_badge_hide` and `cookie_consent_badge_click`. Use the `cookie_consent_*` events as **Custom Event** triggers.
 
 ### Configuration and ordering
 
-- Set the `window.CookieConsent*` globals in the same tag, **before** the loader `<script>`. The loader merges its defaults into them and the panel reads them once at startup.
+- Set the `window.CookieConsent*` globals **before** the loader `<script>` in the same tag. If you load the standalone panel first, configure it before its script runs. Attaching the loader later leaves the existing dialog's theme, close button and Escape behavior unchanged.
 - `cookie_consent_ready` describes queue order only. It does not guarantee that Google tags have processed the update. Check the effective consent in Tag Assistant's **Consent** tab.
 - Put the loader on **Consent Initialization - All Pages** and Google tags on later triggers. The loader is an external script, so GTM may fire later tags before it has run. The `consent` `default` only applies to tags fired after it and does not undo tags already fired.
 
