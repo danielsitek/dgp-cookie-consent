@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { expectConsentUpdate } from './gtm.spec-helpers';
 
 // gtm.ts runs on import and registers document listeners that cannot be removed,
 // so the loader is imported once for the whole file.
@@ -54,15 +55,13 @@ describe('GTM loader before <body> exists', () => {
 
     const initial = window.dataLayer.slice(start);
     expect(initial).toHaveLength(2);
-    expect(Array.from(initial[0] as IArguments)).toEqual(['consent', 'update', {
+    expectConsentUpdate(initial[0], {
       ad_storage: 'denied',
       ad_user_data: 'denied',
       ad_personalization: 'denied',
       analytics_storage: 'granted',
       personalization_storage: 'denied',
-      functionality_storage: 'granted',
-      security_storage: 'granted',
-    }]);
+    });
     expect(initial[1]).toEqual({ event: 'cookie_consent_ready' });
 
     consent.marketing = true;
@@ -79,11 +78,7 @@ describe('GTM loader before <body> exists', () => {
       personalization_storage: 'granted',
     };
     expect(changed).toHaveLength(2);
-    expect(Array.from(changed[0] as IArguments)).toEqual(['consent', 'update', {
-      ...categories,
-      functionality_storage: 'granted',
-      security_storage: 'granted',
-    }]);
+    expectConsentUpdate(changed[0], categories);
     expect(changed[1]).toEqual({ event: 'cookie_consent_update', type: 'advanced', ...categories });
   });
 
