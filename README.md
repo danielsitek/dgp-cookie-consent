@@ -608,25 +608,26 @@ Create a **Custom HTML** tag with the **Consent Initialization - All Pages** tri
 
 The loader:
 
-- Pushes `consent` `default` with the stored consent, then the `cookie_consent_default` event.
-- Pushes `consent` `update` and the `cookie_consent_update` event on every consent change.
+- Queues `consent` `default` with the stored consent, then `cookie_consent_default`, before loading the panel.
+- Queues `consent` `update` from `window.CookieConsent`, then `cookie_consent_ready` on `consent-ready` (unreleased). This includes choices held in memory when cookie writes are blocked. If the panel API is already available, the loader synchronizes immediately and skips loading the panel again.
+- On `consent-updated`, queues `consent` `update` followed by `cookie_consent_update`. Initial synchronization never emits `cookie_consent_update`.
 - Queues the `consent` commands in the [documented gtag shape](https://developers.google.com/tag-platform/security/guides/consent) (`dataLayer.push(arguments)`) and the `cookie_consent_*` events as plain objects. It keeps an existing `dataLayer`, never defines or calls `window.gtag` and loads no Google script.
 - Maps the categories: `marketing` → `ad_storage`, `ad_user_data`, `ad_personalization`; `statistics` → `analytics_storage`; `preferences` → `personalization_storage`. `functionality_storage` and `security_storage` are always `granted`.
-- Loads the panel from `@latest`, so sites get new panel releases without editing the tag.
+- Loads the panel from `@latest` when needed, so sites get new panel releases without editing the tag.
 - Opens the panel on click on an element with the `js-consent-open` class. The class must be on the clicked element itself, a click on a nested icon or `<span>` is ignored ([#43](https://github.com/danielsitek/dgp-cookie-consent/issues/43)).
-- Uses its own base theme (your `window.CookieConsentTheme` keys win).
-- Always sets `disableCross: true`, even when your settings say `false` ([#43](https://github.com/danielsitek/dgp-cookie-consent/issues/43)). The dialog has no cross and Escape does not close it.
+- When the loader initializes the panel, it supplies a base theme (your `window.CookieConsentTheme` keys win) and sets `disableCross: true` even if you specified `false` ([#43](https://github.com/danielsitek/dgp-cookie-consent/issues/43)). The dialog has no close button and Escape does not close it.
 
-Other panel events are pushed to `dataLayer` as `cookie_consent_ready`, `cookie_consent_bar_show`, `cookie_consent_bar_hide`, `cookie_consent_badge_show`, `cookie_consent_badge_hide` and `cookie_consent_badge_click`. Use them as **Custom Event** triggers.
+Other panel events are pushed to `dataLayer` as `cookie_consent_bar_show`, `cookie_consent_bar_hide`, `cookie_consent_badge_show`, `cookie_consent_badge_hide` and `cookie_consent_badge_click`. Use the `cookie_consent_*` events as **Custom Event** triggers.
 
 ### Configuration and ordering
 
-- Set the `window.CookieConsent*` globals in the same tag, **before** the loader `<script>`. The loader merges its defaults into them and the panel reads them once at startup.
+- Set the `window.CookieConsent*` globals **before** the loader `<script>` in the same tag. If you load the standalone panel first, configure it before its script runs. Attaching the loader later leaves the existing dialog's theme, close button and Escape behavior unchanged.
+- `cookie_consent_ready` describes queue order only. It does not guarantee that Google tags have processed the update. Check the effective consent in Tag Assistant's **Consent** tab.
 - Put the loader on **Consent Initialization - All Pages** and Google tags on later triggers. The loader is an external script, so GTM may fire later tags before it has run. The `consent` `default` only applies to tags fired after it and does not undo tags already fired.
 
 ### Automatic panel updates
 
-The loader always loads the panel from `@latest`, so sites get new releases without editing the tag. The loader itself stays on the version in the tag's URL.
+The loader requests `@latest` when it loads the panel. The loader itself stays on the version in the tag's URL. Updating the panel alone will not add readiness synchronization to the 1.10.0 loader in the example above.
 
 - **Delays:** jsDelivr serves `@latest` with `max-age=604800, s-maxage=43200` (checked 2026-11-10). The CDN can serve the old panel for up to 12 hours, a browser for up to 7 days. Visitors may run different versions at the same time.
 - **No SRI:** a fixed `integrity` hash would block the panel after the next release, so the loader loads it without one.
