@@ -91,18 +91,30 @@ function loadPanel(): void {
   // The panel assigns the opener last. Its ready event may still be pending or already past.
   if (window.CookieConsent && typeof window.CookieConsentModalOpen === 'function') {
     syncReadyConsent();
-  } else {
-    window.addEventListener(EVENT_CONSENT_READY, syncReadyConsent, { once: true });
-
-    const scriptEl = document.createElement('script');
-    scriptEl.src = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@latest/dist/cookies.min.js';
-    scriptEl.type = 'text/javascript';
-    scriptEl.id = 'cookie-consent';
-    scriptEl.defer = true;
-
-    // <head> and document exist even when this runs before <body> is parsed.
-    (document.head || document.documentElement).appendChild(scriptEl);
+    return;
   }
+
+  window.addEventListener(EVENT_CONSENT_READY, syncReadyConsent, { once: true });
+
+  // The host may have started a pinned release without the loader's usual id.
+  const panelUrl = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@latest/dist/cookies.min.js';
+  const loading = Array.from(document.scripts).some(({ src, type }) => {
+    const url = src.split(/[?#]/)[0].replace(/@[^/]+\//, '@latest/');
+    return url === panelUrl && (!type || /^(module|(text|application)\/javascript)$/i.test(type));
+  });
+  if (loading) {
+    return;
+  }
+
+  const script = document.createElement('script');
+  script.src = panelUrl;
+  if (!document.getElementById('cookie-consent')) {
+    script.id = 'cookie-consent';
+  }
+  script.defer = true;
+
+  // <head> and document exist even when this runs before <body> is parsed.
+  (document.head || document.documentElement).appendChild(script);
 }
 
 if (!window[loaderStarted]) {
