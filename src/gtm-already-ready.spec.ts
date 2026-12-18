@@ -28,6 +28,12 @@ it('syncs an initialized panel from memory when cookie writes are blocked', asyn
     });
     expect(ready).toEqual({ event: 'cookie_consent_ready' });
 
+    const theme = window.CookieConsentTheme;
+    vi.resetModules();
+    await import('@/gtm');
+    expect(window.CookieConsentTheme).toBe(theme);
+    expect(window.dataLayer).toHaveLength(4);
+
     // A delayed ready notification from the panel must not repeat the sync.
     window.dispatchEvent(new Event('consent-ready'));
     expect(window.dataLayer).toHaveLength(4);

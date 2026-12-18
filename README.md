@@ -609,6 +609,7 @@ Create a **Custom HTML** tag with the **Consent Initialization - All Pages** tri
 The loader:
 
 - Queues `consent` `default` with the stored consent, then `cookie_consent_default`, before loading the panel.
+- Runs once per window (unreleased). Firing the tag again before or after panel readiness leaves the original settings, listeners and consent queue intact. If the page is already loading this project's `dist/cookies.min.js` from jsDelivr at `@latest` or a pinned version, the loader waits for that panel. The script ID alone does not identify a panel.
 - Queues `consent` `update` from `window.CookieConsent`, then `cookie_consent_ready` on `consent-ready` (unreleased). This includes choices held in memory when cookie writes are blocked. If the panel API is already available, the loader synchronizes immediately and skips loading the panel again.
 - On `consent-updated`, queues `consent` `update` followed by `cookie_consent_update`. Initial synchronization never emits `cookie_consent_update`.
 - Queues the `consent` commands in the [documented gtag shape](https://developers.google.com/tag-platform/security/guides/consent) (`dataLayer.push(arguments)`) and the `cookie_consent_*` events as plain objects. It keeps an existing `dataLayer`, never defines or calls `window.gtag` and loads no Google script.
@@ -627,7 +628,7 @@ Other panel events are pushed to `dataLayer` as `cookie_consent_bar_show`, `cook
 
 ### Automatic panel updates
 
-The loader requests `@latest` when it loads the panel. The loader itself stays on the version in the tag's URL. Updating the panel alone will not add readiness synchronization to the 1.10.0 loader in the example above.
+The loader requests `@latest` when it loads the panel. The loader itself stays on the version in the tag's URL. Updating the panel alone will not add readiness synchronization or duplicate tag protection to the 1.10.0 loader in the example above.
 
 - **Delays:** jsDelivr serves `@latest` with `max-age=604800, s-maxage=43200` (checked 2026-11-10). The CDN can serve the old panel for up to 12 hours, a browser for up to 7 days. Visitors may run different versions at the same time.
 - **No SRI:** a fixed `integrity` hash would block the panel after the next release, so the loader loads it without one.

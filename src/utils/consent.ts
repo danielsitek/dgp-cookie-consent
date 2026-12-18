@@ -21,10 +21,7 @@ export type ConsentOptionsKeys = keyof ConsentOptions;
 export type ConsentType = 'full' | 'advanced' | 'rejected' | '';
 
 const defaultConsent: ConsentOptions = {
-  necessary: true,
-  preferences: false,
-  statistics: false,
-  marketing: false,
+  ...normalizeRules({}),
   updated: '',
   id: '',
   type: '',
@@ -32,23 +29,33 @@ const defaultConsent: ConsentOptions = {
 
 const consentTypes: ConsentType[] = ['full', 'advanced', 'rejected', ''];
 
-// Keep only known keys with expected types, anything else falls back to defaults.
-function normalizeConsentData(data: unknown): ConsentOptions {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return { ...defaultConsent };
+function parseConsentData(encodedData: string): Record<string, unknown> {
+  let data: unknown;
+  try {
+    data = JSON.parse(decodeURIComponent(encodedData));
+  } catch {
+    try {
+      data = JSON.parse(decodeURIComponent(atob(encodedData)));
+    } catch {
+      return {};
+    }
   }
 
-  const { necessary, preferences, statistics, marketing, updated, id, type } = data as Record<string, unknown>;
+  return data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+}
 
+// Only explicit booleans override the defaults. The GTM loader needs no panel metadata.
+function normalizeRules({ necessary, preferences, statistics, marketing }: Record<string, unknown>): ConsentRules {
   return {
-    necessary: typeof necessary === 'boolean' ? necessary : defaultConsent.necessary,
-    preferences: typeof preferences === 'boolean' ? preferences : defaultConsent.preferences,
-    statistics: typeof statistics === 'boolean' ? statistics : defaultConsent.statistics,
-    marketing: typeof marketing === 'boolean' ? marketing : defaultConsent.marketing,
-    updated: typeof updated === 'string' ? updated : defaultConsent.updated,
-    id: typeof id === 'string' ? id : defaultConsent.id,
-    type: consentTypes.includes(type as ConsentType) ? (type as ConsentType) : defaultConsent.type,
+    necessary: necessary !== false,
+    preferences: preferences === true,
+    statistics: statistics === true,
+    marketing: marketing === true,
   };
+}
+
+export function decodeConsentRules(encodedData: string): ConsentRules {
+  return normalizeRules(parseConsentData(encodedData));
 }
 
 function encodeConsentData(data: ConsentOptions): string {
@@ -56,18 +63,15 @@ function encodeConsentData(data: ConsentOptions): string {
 }
 
 export function decodeConsentData(encodedData: string): ConsentOptions {
-  try {
-    // Try to parse the data as is.
-    return normalizeConsentData(JSON.parse(decodeURIComponent(encodedData)));
-  } catch (e) {
-    try {
-      // Fallback for base64 encoded data.
-      return normalizeConsentData(JSON.parse(decodeURIComponent(atob(encodedData))));
-    } catch (e) {
-      // If both fail, return default consent. It might happened if CookieConsent is set by different provider.
-      return { ...defaultConsent };
-    }
-  }
+  const data = parseConsentData(encodedData);
+  const { updated, id, type } = data;
+
+  return {
+    ...normalizeRules(data),
+    updated: typeof updated === 'string' ? updated : defaultConsent.updated,
+    id: typeof id === 'string' ? id : defaultConsent.id,
+    type: consentTypes.find((value) => value === type) ?? defaultConsent.type,
+  };
 }
 
 // Fallback for the page lifetime when the cookie cannot be written (blocked cookies, insecure context).
