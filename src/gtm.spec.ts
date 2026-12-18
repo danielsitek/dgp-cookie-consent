@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectConsentUpdate } from './gtm.spec-helpers';
 
-// gtm.ts runs on import and registers document listeners that cannot be removed,
-// so the loader is imported once for the whole file.
+// Re-evaluate the loader in the same window, as separate GTM tags would.
 describe('GTM loader before <body> exists', () => {
   let body: HTMLElement;
   let startupEntries: unknown[];
@@ -15,6 +14,8 @@ describe('GTM loader before <body> exists', () => {
     body.remove();
     expect(document.body).toBeNull();
 
+    await import('@/gtm');
+    vi.resetModules();
     await import('@/gtm');
     startupEntries = window.dataLayer.slice();
   });
@@ -29,7 +30,8 @@ describe('GTM loader before <body> exists', () => {
     delete (window as Partial<Window>).CookieConsentModalOpen;
   });
 
-  it('loads the panel script into <head> without throwing', () => {
+  it('loads a single panel script into <head> across repeated executions', () => {
+    expect(document.scripts).toHaveLength(1);
     const script = document.getElementById('cookie-consent');
     expect(script?.tagName).toBe('SCRIPT');
     expect(script?.parentNode).toBe(document.head);
@@ -80,6 +82,19 @@ describe('GTM loader before <body> exists', () => {
     expect(changed).toHaveLength(2);
     expectConsentUpdate(changed[0], categories);
     expect(changed[1]).toEqual({ event: 'cookie_consent_update', type: 'advanced', ...categories });
+  });
+
+  it.each([
+    ['consent-show', 'bar_show'],
+    ['consent-hide', 'bar_hide'],
+    ['consent-close', 'bar_close'],
+    ['consent-badge-show', 'badge_show'],
+    ['consent-badge-hide', 'badge_hide'],
+    ['consent-badge-click', 'badge_click'],
+  ])('forwards %s exactly once', (name, suffix) => {
+    const start = window.dataLayer.length;
+    window.dispatchEvent(new Event(name));
+    expect(window.dataLayer.slice(start)).toEqual([{ event: `cookie_consent_${suffix}` }]);
   });
 
   it('opens the panel from a .js-consent-open click inside a later <body>', () => {
