@@ -20,15 +20,8 @@ export type ConsentOptionsKeys = keyof ConsentOptions;
 
 export type ConsentType = 'full' | 'advanced' | 'rejected' | '';
 
-const defaultRules: ConsentRules = {
-  necessary: true,
-  preferences: false,
-  statistics: false,
-  marketing: false,
-};
-
 const defaultConsent: ConsentOptions = {
-  ...defaultRules,
+  ...normalizeRules({}),
   updated: '',
   id: '',
   type: '',
@@ -54,10 +47,10 @@ function parseConsentData(encodedData: string): Record<string, unknown> {
 // Only explicit booleans override the defaults. The GTM loader needs no panel metadata.
 function normalizeRules({ necessary, preferences, statistics, marketing }: Record<string, unknown>): ConsentRules {
   return {
-    necessary: typeof necessary === 'boolean' ? necessary : defaultRules.necessary,
-    preferences: typeof preferences === 'boolean' ? preferences : defaultRules.preferences,
-    statistics: typeof statistics === 'boolean' ? statistics : defaultRules.statistics,
-    marketing: typeof marketing === 'boolean' ? marketing : defaultRules.marketing,
+    necessary: necessary !== false,
+    preferences: preferences === true,
+    statistics: statistics === true,
+    marketing: marketing === true,
   };
 }
 
