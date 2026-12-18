@@ -1,6 +1,6 @@
 import { COOKIE_NAME } from '@/config';
 import type { ConsentRules } from './consent';
-import { decodeConsentData } from './consent';
+import { decodeConsentRules } from './consent';
 import { getCookieByName } from './cookies';
 
 // Simple CookieConsent reader with fallback to defaults.
@@ -29,5 +29,5 @@ export function readConsent(): ConsentRules {
 
 // Read-only: never creates the consent cookie, falls back to defaults on missing or invalid data.
 export function getDefaultConsent(): ConsentRules {
-  return decodeConsentData(getCookieByName(COOKIE_NAME) || '');
+  return decodeConsentRules(getCookieByName(COOKIE_NAME) || '');
 }
