@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { expectConsentUpdate } from './gtm.spec-helpers';
+import { expectConsentUpdate, runLoaderAgain } from './gtm.spec-helpers';
 
-// Re-evaluate the loader in the same window, as separate GTM tags would.
 describe('GTM loader before <body> exists', () => {
   let body: HTMLElement;
   let startupEntries: unknown[];
@@ -15,8 +14,7 @@ describe('GTM loader before <body> exists', () => {
     expect(document.body).toBeNull();
 
     await import('@/gtm');
-    vi.resetModules();
-    await import('@/gtm');
+    await runLoaderAgain();
     startupEntries = window.dataLayer.slice();
   });
 

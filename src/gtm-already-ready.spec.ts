@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { expectConsentUpdate } from './gtm.spec-helpers';
+import { expectConsentUpdate, runLoaderAgain } from './gtm.spec-helpers';
 import { ConsentService } from '@/services/consent-service';
 
 // Isolate the loader's global listeners from the normal startup path in gtm.spec.ts.
@@ -29,8 +29,7 @@ it('syncs an initialized panel from memory when cookie writes are blocked', asyn
     expect(ready).toEqual({ event: 'cookie_consent_ready' });
 
     const theme = window.CookieConsentTheme;
-    vi.resetModules();
-    await import('@/gtm');
+    await runLoaderAgain();
     expect(window.CookieConsentTheme).toBe(theme);
     expect(window.dataLayer).toHaveLength(4);
 

@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { runLoaderAgain } from './gtm.spec-helpers';
 
 it('waits for a pinned CDN panel even when it has no id', async () => {
   const panel = document.createElement('script');
@@ -13,8 +14,7 @@ it('waits for a pinned CDN panel even when it has no id', async () => {
   window.CookieConsent = { marketing: true } as Window['CookieConsent'];
   window.CookieConsentModalOpen = vi.fn();
   window.dispatchEvent(new Event('consent-ready'));
-  vi.resetModules();
-  await import('@/gtm');
+  await runLoaderAgain();
 
   expect(window.dataLayer).toHaveLength(4);
   expect(window.dataLayer[3]).toEqual({ event: 'cookie_consent_ready' });
