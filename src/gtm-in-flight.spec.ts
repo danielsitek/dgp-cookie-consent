@@ -4,7 +4,7 @@ import { runLoaderAgain } from './gtm.spec-helpers';
 it('waits for a pinned CDN panel even when it has no id', async () => {
   const panel = document.createElement('script');
   panel.src = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@1.10.0/dist/cookies.min.js?v=1';
-  panel.type = 'text/javascript';
+  panel.type = ' application/ecmascript ';
   document.head.append(panel);
 
   await import('@/gtm');

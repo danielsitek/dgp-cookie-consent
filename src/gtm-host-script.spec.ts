@@ -7,13 +7,16 @@ it('leaves a host script with the same id intact and loads the panel without dup
   const inert = document.createElement('script');
   inert.type = 'text/plain';
   inert.src = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@latest/dist/cookies.min.js';
-  document.head.append(host, inert);
+  const fallback = document.createElement('script');
+  fallback.src = inert.src;
+  fallback.noModule = true;
+  document.head.append(host, inert, fallback);
 
   await import('@/gtm');
 
-  expect(document.scripts).toHaveLength(3);
+  expect(document.scripts).toHaveLength(4);
   expect(document.querySelectorAll('#cookie-consent')).toHaveLength(1);
   expect(document.getElementById('cookie-consent')).toBe(host);
   expect(host.src).toBe('https://example.org/cookies.min.js');
-  expect(document.scripts[2].src).toBe(inert.src);
+  expect(document.scripts[3].src).toBe(inert.src);
 });

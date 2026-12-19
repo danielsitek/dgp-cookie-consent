@@ -98,9 +98,19 @@ function loadPanel(): void {
 
   // The host may have started a pinned release without the loader's usual id.
   const panelUrl = 'https://cdn.jsdelivr.net/gh/danielsitek/dgp-cookie-consent@latest/dist/cookies.min.js';
-  const loading = Array.from(document.scripts).some(({ src, type }) => {
+  const loading = Array.from(document.scripts).some(({ src, type, noModule }) => {
     const url = src.split(/[?#]/)[0].replace(/@[^/]+\//, '@latest/');
-    return url === panelUrl && (!type || /^(module|(text|application)\/javascript)$/i.test(type));
+    if (url !== panelUrl) {
+      return false;
+    }
+
+    // Module scripts run even with nomodule. Classic fallbacks are skipped.
+    const mime = type.trim();
+    if (/^module$/i.test(mime)) {
+      return true;
+    }
+    const classic = /^(text|application)\/(x-)?(java|ecma)script$/i;
+    return !noModule && (!type || classic.test(mime));
   });
   if (loading) {
     return;
