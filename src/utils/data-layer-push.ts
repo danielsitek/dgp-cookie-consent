@@ -6,13 +6,13 @@ type GtagConsentCommand = (command: 'consent', action: 'default' | 'update', par
  * See <https://developers.google.com/tag-platform/security/guides/consent>.
  */
 export const gtagCommand: GtagConsentCommand = function () {
-  window.dataLayer = window.dataLayer || [];
-  // eslint-disable-next-line prefer-rest-params -- gtag commands must be an Arguments object, not an Array.
-  window.dataLayer.push(arguments);
+  // Keep the Arguments object required by Google tag commands.
+  // eslint-disable-next-line prefer-rest-params
+  dataLayerPush(arguments);
 };
 
-/** Queues a custom event as a plain object. */
-export function dataLayerPush(event: Record<string, unknown>): void {
+/** Queue a custom event or a Google tag command on the host's dataLayer. */
+export function dataLayerPush(entry: Record<string, unknown> | IArguments): void {
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(event);
+  window.dataLayer.push(entry);
 }
